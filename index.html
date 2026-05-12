@@ -1,0 +1,576 @@
+ <!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>母親節班衫 Prompt 生成器</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #120a10;
+    --surface: #1c1118;
+    --surface2: #241820;
+    --border: rgba(255,200,220,0.08);
+    --accent: #e8709a;
+    --accent2: #c084b8;
+    --accent3: #f9b8d0;
+    --accent4: #f4d06f;
+    --text: #fdf0f5;
+    --muted: #8a7080;
+    --radius: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 20% 10%, rgba(232,112,154,0.06) 0%, transparent 55%),
+                radial-gradient(ellipse at 80% 90%, rgba(192,132,184,0.06) 0%, transparent 55%);
+    pointer-events: none; z-index: 0;
+  }
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 860px; margin: 0 auto;
+    padding: 48px 24px 140px;
+  }
+  header { text-align: center; margin-bottom: 48px; }
+  .label-pill {
+    display: inline-block; font-size: 11px; font-weight: 500;
+    letter-spacing: 0.12em; color: var(--accent3);
+    border: 1px solid rgba(249,184,208,0.3);
+    padding: 4px 16px; border-radius: 100px; margin-bottom: 20px;
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 6vw, 50px);
+    font-weight: 800; line-height: 1.08;
+    letter-spacing: -0.02em; margin-bottom: 12px;
+  }
+  h1 .hi { color: var(--accent); }
+  h1 .lo { color: var(--accent2); }
+  .subtitle {
+    color: var(--muted); font-size: 14px; line-height: 1.75;
+    max-width: 520px; margin: 0 auto 20px;
+  }
+  .theme-banner {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(232,112,154,0.1);
+    border: 1px solid rgba(232,112,154,0.25);
+    border-radius: 12px; padding: 10px 20px;
+    font-size: 13px; color: var(--accent3);
+    margin-bottom: 8px;
+  }
+  .steps-legend {
+    display: flex; gap: 8px; justify-content: center;
+    margin-top: 18px; flex-wrap: wrap;
+  }
+  .step-dot {
+    font-size: 11px; padding: 3px 12px;
+    border-radius: 100px; font-weight: 500;
+  }
+  .step-dot.s1 { background: rgba(232,112,154,0.15); color: #f9a8c8; }
+  .step-dot.s2 { background: rgba(192,132,184,0.15); color: #dba8d8; }
+  .step-dot.s3 { background: rgba(249,184,208,0.12); color: #f9c8dc; }
+  .step-dot.s4 { background: rgba(244,208,111,0.15); color: #f9dc8a; }
+
+  .section {
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .section:focus-within { border-color: rgba(232,112,154,0.3); }
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    width: 26px; height: 26px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .s1 .section-num { background: rgba(232,112,154,0.2); color: var(--accent); }
+  .s2 .section-num { background: rgba(192,132,184,0.2); color: var(--accent2); }
+  .s3 .section-num { background: rgba(249,184,208,0.15); color: var(--accent3); }
+  .s4 .section-num { background: rgba(244,208,111,0.18); color: var(--accent4); }
+  .section-title {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 14px; flex: 1;
+  }
+  .section-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .selected-badge {
+    font-size: 11px; padding: 3px 10px;
+    border-radius: 100px; font-weight: 500;
+    opacity: 0; transition: opacity 0.3s; white-space: nowrap;
+  }
+  .s1 .selected-badge { background: rgba(232,112,154,0.15); color: var(--accent); }
+  .s2 .selected-badge { background: rgba(192,132,184,0.15); color: var(--accent2); }
+  .s3 .selected-badge { background: rgba(249,184,208,0.12); color: var(--accent3); }
+  .s4 .selected-badge { background: rgba(244,208,111,0.15); color: var(--accent4); }
+  .selected-badge.visible { opacity: 1; }
+
+  .chips {
+    display: flex; flex-wrap: wrap; gap: 7px;
+    padding: 14px 20px 10px;
+  }
+  .chip {
+    padding: 6px 14px; border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--surface2); font-size: 13px;
+    cursor: pointer; transition: all 0.15s ease;
+    user-select: none; color: var(--text); white-space: nowrap;
+  }
+  .chip:hover { border-color: rgba(249,184,208,0.25); background: #2c1e28; transform: translateY(-1px); }
+  .s1 .chip.active { background: rgba(232,112,154,0.18); border-color: rgba(232,112,154,0.5); color: #f9a8c8; }
+  .s2 .chip.active { background: rgba(192,132,184,0.18); border-color: rgba(192,132,184,0.5); color: #dba8d8; }
+  .s3 .chip.active { background: rgba(249,184,208,0.15); border-color: rgba(249,184,208,0.4); color: #f9c8dc; }
+  .s4 .chip.active { background: rgba(244,208,111,0.18); border-color: rgba(244,208,111,0.5); color: #f9dc8a; }
+
+  .custom-row {
+    padding: 4px 20px 16px;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .custom-row input {
+    flex: 1; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 100px;
+    padding: 7px 16px; font-size: 13px;
+    color: var(--text); font-family: inherit; outline: none;
+    transition: border-color 0.2s;
+  }
+  .custom-row input::placeholder { color: var(--muted); }
+  .custom-row input:focus { border-color: rgba(232,112,154,0.4); }
+  .custom-row button {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 100px; padding: 7px 14px; color: var(--muted);
+    font-size: 12px; font-family: inherit; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .custom-row button:hover { border-color: rgba(249,184,208,0.25); color: var(--text); }
+
+  /* Output */
+  .output-wrap { margin-top: 28px; position: sticky; bottom: 20px; }
+  .output-card {
+    background: #160e13;
+    border: 1px solid rgba(232,112,154,0.25);
+    border-radius: var(--radius); overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  }
+  .output-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px; border-bottom: 1px solid var(--border);
+    font-size: 11px; color: var(--muted);
+    letter-spacing: 0.07em; text-transform: uppercase; font-weight: 500;
+  }
+  .dot-live {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); display: inline-block;
+    margin-right: 7px; animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  .prompt-text {
+    padding: 16px 18px; font-size: 15px;
+    line-height: 1.9; color: var(--text);
+    min-height: 68px; word-break: break-all;
+  }
+  .prompt-text .ph { color: var(--muted); font-style: italic; font-size: 13px; }
+  .seg-style   { color: #f9a8c8; }
+  .seg-element { color: #dba8d8; }
+  .seg-color   { color: #f9c8dc; }
+  .seg-extra   { color: #f9dc8a; }
+  .seg-suffix  { color: #3d2a35; }
+
+  /* Hidden textarea for copy fallback */
+  #copy-helper {
+    position: absolute; left: -9999px; top: -9999px;
+    width: 1px; height: 1px; opacity: 0;
+    font-size: 16px;
+  }
+
+  .output-actions { display: flex; gap: 10px; padding: 0 18px 16px; }
+  .btn-copy {
+    flex: 1; background: var(--accent); border: none;
+    border-radius: 10px; padding: 12px; color: #fff;
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s ease; letter-spacing: 0.02em;
+  }
+  .btn-copy:hover { background: #ef88ae; transform: translateY(-1px); }
+  .btn-copy.copied { background: #6dbf82; color: #05200d; }
+  .btn-copy.error  { background: #bf6d6d; color: #fff; }
+  .btn-reset {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 18px; color: var(--muted);
+    font-family: inherit; font-size: 13px; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-reset:hover { color: var(--text); border-color: rgba(249,184,208,0.2); }
+
+  .tip {
+    margin-top: 12px; text-align: center;
+    font-size: 12px; color: var(--muted); line-height: 1.7;
+  }
+  .tip strong { color: var(--accent3); font-weight: 500; }
+
+  @media (max-width: 520px) {
+    .chip { font-size: 12px; padding: 5px 11px; }
+    .chips { gap: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Hidden textarea for copy fallback -->
+<textarea id="copy-helper" readonly tabindex="-1" aria-hidden="true"></textarea>
+
+<div class="wrap">
+  <header>
+    <div class="label-pill">🌸 母親節主題 · AI 設計指令生成器</div>
+    <h1>孝親<span class="hi">班衫</span><br><span class="lo">指令</span>產生器</h1>
+    <p class="subtitle">以母親節同孝道為主題，逐步揀選下面四個部分，即時砌出你嘅 Canva AI 設計指令！</p>
+    <div class="theme-banner">
+      <span>💝</span>
+      <span>主題：母親節 · 孝親 · 感恩 · 孝道</span>
+    </div>
+    <div class="steps-legend">
+      <span class="step-dot s1">① 整體風格</span>
+      <span class="step-dot s2">② 主要圖案</span>
+      <span class="step-dot s3">③ 色調配搭</span>
+      <span class="step-dot s4">④ 文字與細節</span>
+    </div>
+  </header>
+
+  <div class="section s1">
+    <div class="section-header">
+      <div class="section-num">①</div>
+      <div style="flex:1">
+        <div class="section-title">整體風格</div>
+        <div class="section-sub">揀一個符合孝親主題嘅設計感覺（揀一個）</div>
+      </div>
+      <div class="selected-badge" id="badge1"></div>
+    </div>
+    <div class="chips" id="chips1"></div>
+    <div class="custom-row">
+      <input type="text" id="custom1" placeholder="自訂風格，例如：中式傳統水墨風格…" />
+      <button onclick="addCustom(1)">＋ 加入</button>
+    </div>
+  </div>
+
+  <div class="section s2">
+    <div class="section-header">
+      <div class="section-num">②</div>
+      <div style="flex:1">
+        <div class="section-title">主要圖案</div>
+        <div class="section-sub">揀一個代表母親節或孝道嘅主角圖案（揀一個）</div>
+      </div>
+      <div class="selected-badge" id="badge2"></div>
+    </div>
+    <div class="chips" id="chips2"></div>
+    <div class="custom-row">
+      <input type="text" id="custom2" placeholder="自訂圖案，例如：母子相擁剪影…" />
+      <button onclick="addCustom(2)">＋ 加入</button>
+    </div>
+  </div>
+
+  <div class="section s3">
+    <div class="section-header">
+      <div class="section-num">③</div>
+      <div style="flex:1">
+        <div class="section-title">色調配搭</div>
+        <div class="section-sub">可以揀多個色調</div>
+      </div>
+      <div class="selected-badge" id="badge3"></div>
+    </div>
+    <div class="chips" id="chips3"></div>
+    <div class="custom-row">
+      <input type="text" id="custom3" placeholder="自訂色調，例如：玫瑰金配米白色…" />
+      <button onclick="addCustom(3)">＋ 加入</button>
+    </div>
+  </div>
+
+  <div class="section s4">
+    <div class="section-header">
+      <div class="section-num">④</div>
+      <div style="flex:1">
+        <div class="section-title">文字與細節</div>
+        <div class="section-sub">可以揀多項補充</div>
+      </div>
+      <div class="selected-badge" id="badge4"></div>
+    </div>
+    <div class="chips" id="chips4"></div>
+    <div class="custom-row">
+      <input type="text" id="custom4" placeholder="自訂細節，例如：加入「媽媽我愛你」字句…" />
+      <button onclick="addCustom(4)">＋ 加入</button>
+    </div>
+  </div>
+
+  <div class="output-wrap">
+    <div class="output-card">
+      <div class="output-header">
+        <span><span class="dot-live"></span>你的設計指令</span>
+        <span id="word-count">尚未揀選</span>
+      </div>
+      <div class="prompt-text" id="prompt-output">
+        <span class="ph">🌸 揀選上面嘅選項，指令會自動喺度出現…</span>
+      </div>
+      <div class="output-actions">
+        <button class="btn-copy" id="copy-btn" onclick="copyPrompt()">📋 複製指令 → 貼入 Canva AI</button>
+        <button class="btn-reset" onclick="resetAll()">重置</button>
+      </div>
+    </div>
+    <p class="tip">複製後，喺 Canva 撳 <strong>「應用程式」→「文字轉圖像」</strong> 或 <strong>Magic Design</strong>，貼上指令即可生成！</p>
+  </div>
+</div>
+
+<script>
+const data = {
+  1: {
+    multi: false,
+    options: [
+      '溫柔水彩插畫風格',
+      '中國傳統工筆畫風格',
+      '簡約扁平現代風格',
+      '手繪線條插畫風格',
+      '日系淡雅唯美風格',
+      '剪紙藝術風格',
+      '復古懷舊暖色風格',
+      '粉彩夢幻柔和風格',
+      '中式水墨寫意風格',
+      '立體浮雕設計風格',
+    ]
+  },
+  2: {
+    multi: false,
+    options: [
+      '康乃馨花束',
+      '母子相擁溫馨剪影',
+      '雙手捧心圖案',
+      '傳統香港家庭剪影',
+      '蓮花（代表純潔孝心）',
+      '親子手牽手圖案',
+      '媽媽同小孩嘅側面剪影',
+      '愛心同羽翼結合圖案',
+      '家燕歸巢圖案',
+      '老樹與嫩芽（代表傳承）',
+      '感恩雙手合十圖案',
+      '中式窗花花紋圖案',
+    ]
+  },
+  3: {
+    multi: true,
+    options: [
+      '粉紅色配奶白色',
+      '玫瑰紅配米黃色',
+      '淡紫色配薰衣草白',
+      '珊瑚橙配杏色',
+      '桃紅色配金色',
+      '深酒紅配象牙白',
+      '嫩綠色配粉白色',
+      '溫暖橙色配奶油色',
+      '中國紅配金色',
+      '淡藍色配白色',
+    ]
+  },
+  4: {
+    multi: true,
+    options: [
+      '加入「感恩母親」字句',
+      '加入「母愛無疆」字句',
+      '加入「百善孝為先」字句',
+      '加入「媽媽，謝謝你」字句',
+      '加入英文 "Happy Mother\'s Day"',
+      '加入 2025 年份',
+      '預留班別同學校名稱位置',
+      '適合 A4 尺寸印刷',
+      '置中對稱構圖',
+      '乾淨白色或淡色背景',
+      '加入裝飾性花邊框',
+      '高對比度適合印刷',
+    ]
+  }
+};
+
+const selected = { 1: [], 2: [], 3: [], 4: [] };
+
+function renderChips() {
+  [1,2,3,4].forEach(s => {
+    const c = document.getElementById('chips' + s);
+    c.innerHTML = '';
+    data[s].options.forEach(opt => {
+      const chip = document.createElement('div');
+      chip.className = 'chip' + (selected[s].includes(opt) ? ' active' : '');
+      chip.textContent = opt;
+      chip.onclick = () => toggleChip(s, opt, chip);
+      c.appendChild(chip);
+    });
+  });
+}
+
+function toggleChip(sec, val, chip) {
+  const isMulti = data[sec].multi;
+  if (selected[sec].includes(val)) {
+    selected[sec] = selected[sec].filter(v => v !== val);
+    chip.classList.remove('active');
+  } else {
+    if (!isMulti) {
+      selected[sec] = [];
+      document.querySelectorAll('#chips' + sec + ' .chip').forEach(c => c.classList.remove('active'));
+    }
+    selected[sec].push(val);
+    chip.classList.add('active');
+  }
+  updateBadge(sec);
+  updatePrompt();
+}
+
+function updateBadge(sec) {
+  const badge = document.getElementById('badge' + sec);
+  if (selected[sec].length > 0) {
+    badge.textContent = selected[sec].length > 1 ? `已選 ${selected[sec].length} 項` : '✓ 已選';
+    badge.classList.add('visible');
+  } else {
+    badge.classList.remove('visible');
+  }
+}
+
+function addCustom(sec) {
+  const input = document.getElementById('custom' + sec);
+  const val = input.value.trim();
+  if (!val) return;
+  if (!data[sec].options.includes(val)) data[sec].options.push(val);
+  if (!selected[sec].includes(val)) {
+    if (!data[sec].multi) selected[sec] = [];
+    selected[sec].push(val);
+  }
+  input.value = '';
+  renderChips();
+  updateBadge(sec);
+  updatePrompt();
+}
+
+function getPromptText() {
+  const output = document.getElementById('prompt-output');
+  if (output.querySelector('.ph')) return null;
+  return output.innerText;
+}
+
+function updatePrompt() {
+  const output = document.getElementById('prompt-output');
+  const countEl = document.getElementById('word-count');
+  const s1 = selected[1][0] || null;
+  const s2 = selected[2][0] || null;
+  const s3 = selected[3];
+  const s4 = selected[4];
+  const hasAny = s1 || s2 || s3.length > 0 || s4.length > 0;
+
+  if (!hasAny) {
+    output.innerHTML = '<span class="ph">🌸 揀選上面嘅選項，指令會自動喺度出現…</span>';
+    countEl.textContent = '尚未揀選';
+    return;
+  }
+
+  let parts = [];
+  let html = '';
+  const add = (text, cls) => {
+    if (parts.length > 0) html += '，';
+    html += `<span class="${cls}">${text}</span>`;
+    parts.push(text);
+  };
+
+  if (s1) add(s1, 'seg-style');
+  if (s2) add(`主要圖案為${s2}`, 'seg-element');
+  if (s3.length > 0) add(`色調為${s3.join('同')}`, 'seg-color');
+  s4.forEach(d => add(d, 'seg-extra'));
+
+  const suffix = '，母親節孝親主題班衫圖案，A4 尺寸，適合印刷輸出';
+  html += `<span class="seg-suffix">${suffix}</span>`;
+
+  output.innerHTML = html;
+  countEl.textContent = `共 ${parts.length} 個條件`;
+}
+
+function copyPrompt() {
+  const text = getPromptText();
+  if (!text) return;
+
+  const btn = document.getElementById('copy-btn');
+
+  function onSuccess() {
+    btn.textContent = '✅ 已複製！去 Canva 貼上吧';
+    btn.classList.add('copied');
+    btn.classList.remove('error');
+    setTimeout(() => {
+      btn.textContent = '📋 複製指令 → 貼入 Canva AI';
+      btn.classList.remove('copied');
+    }, 2800);
+  }
+
+  function onError() {
+    btn.textContent = '⚠️ 請手動複製上面嘅文字';
+    btn.classList.add('error');
+    setTimeout(() => {
+      btn.textContent = '📋 複製指令 → 貼入 Canva AI';
+      btn.classList.remove('error');
+    }, 3000);
+  }
+
+  // Method 1: modern clipboard API
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(onSuccess).catch(() => {
+      fallbackCopy(text, onSuccess, onError);
+    });
+  } else {
+    // Method 2: execCommand fallback (works in local files & older browsers)
+    fallbackCopy(text, onSuccess, onError);
+  }
+}
+
+function fallbackCopy(text, onSuccess, onError) {
+  const helper = document.getElementById('copy-helper');
+  helper.value = text;
+  helper.style.position = 'fixed';
+  helper.style.left = '0';
+  helper.style.top = '0';
+  helper.style.opacity = '0';
+  helper.removeAttribute('readonly');
+  helper.focus();
+  helper.select();
+  helper.setSelectionRange(0, text.length); // for iOS
+  try {
+    const ok = document.execCommand('copy');
+    helper.setAttribute('readonly', '');
+    helper.style.left = '-9999px';
+    if (ok) { onSuccess(); } else { onError(); }
+  } catch (e) {
+    helper.setAttribute('readonly', '');
+    helper.style.left = '-9999px';
+    onError();
+  }
+}
+
+function resetAll() {
+  [1,2,3,4].forEach(s => {
+    selected[s] = [];
+    document.getElementById('badge' + s).classList.remove('visible');
+  });
+  renderChips();
+  updatePrompt();
+}
+
+[1,2,3,4].forEach(s => {
+  document.getElementById('custom' + s).addEventListener('keydown', e => {
+    if (e.key === 'Enter') addCustom(s);
+  });
+});
+
+renderChips();
+</script>
+</body>
+</html>
